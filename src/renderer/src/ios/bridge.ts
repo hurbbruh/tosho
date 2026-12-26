@@ -1789,6 +1789,19 @@ export function installIosBridge(): void {
     document.documentElement.classList.add('is-ios')
   } catch {
   }
+  try {
+    const root = document.documentElement.style
+    ;(window as unknown as { __toshoSetInsets?: (t: number, b: number, l: number, r: number) => void }).__toshoSetInsets =
+      (t, b, l, r) => {
+        root.setProperty('--safe-top', `${t}px`)
+        root.setProperty('--safe-bottom', `${b}px`)
+        root.setProperty('--safe-left', `${l}px`)
+        root.setProperty('--safe-right', `${r}px`)
+      }
+    const handlers = (window as unknown as { webkit?: { messageHandlers?: Record<string, { postMessage: (value: string) => void }> } }).webkit?.messageHandlers
+    handlers?.toshoInsets?.postMessage('get')
+  } catch {
+  }
   setMediaUrlBuilder({
     coverArtUrl: (id, size) => coverArtUrl(id, size),
     streamUrl: (id) => streamUrl(id),

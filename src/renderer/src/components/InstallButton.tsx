@@ -138,7 +138,7 @@ export function InstallButton({ songs, label = 'Install', className }: InstallBu
       ? Math.round(Math.min(1, (progress.done + (progress.done >= progress.total ? 0 : fraction)) / progress.total) * 100)
       : 0
 
-  if (isPhoneApp) return null
+  const idleLabel = isPhoneApp ? (label.toLowerCase().includes('album') ? 'Download album' : 'Download') : label
 
   return (
     <div className="install-wrap">
@@ -152,7 +152,7 @@ export function InstallButton({ songs, label = 'Install', className }: InstallBu
             title={isPhoneApp ? 'Remove these tracks from this iPhone' : 'Remove these tracks from your computer'}
           >
             <Icon name={busy ? 'spinner' : 'trash'} size={17} className={busy ? 'icon-spin' : undefined} />
-            <span>{busy ? 'Uninstalling…' : 'Uninstall'}</span>
+            <span>{busy ? 'Removing…' : isPhoneApp ? 'Remove downloads' : 'Uninstall'}</span>
           </button>
         ) : (
           <button
@@ -163,7 +163,7 @@ export function InstallButton({ songs, label = 'Install', className }: InstallBu
             title={isPhoneApp ? 'Save these tracks to this iPhone' : 'Save these tracks to your computer'}
           >
             <Icon name={busy ? 'spinner' : 'download'} size={17} className={busy ? 'icon-spin' : undefined} />
-            <span>{busy ? 'Installing…' : label}</span>
+            <span>{busy ? 'Downloading…' : idleLabel}</span>
           </button>
         )}
         {busy && busyMode === 'install' && (

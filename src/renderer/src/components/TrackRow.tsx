@@ -40,6 +40,7 @@ function TrackRowBase({
   const flags = songFlags(song, stat, catPersonality)
   const { openSongMenu } = useSongMenu()
   const [cardOpen, setCardOpen] = useState(false)
+  const isPhoneApp = document.documentElement.classList.contains('is-ios')
 
   return (
     <div
@@ -53,7 +54,7 @@ function TrackRowBase({
         type="button"
         className="track-item-hit"
         onClick={(event) => {
-          if ((event.target as HTMLElement).closest('.track-title-hit')) {
+          if (!isPhoneApp && (event.target as HTMLElement).closest('.track-title-hit')) {
             setCardOpen(true)
             return
           }
@@ -83,11 +84,11 @@ function TrackRowBase({
           <span className="track-title-line">
             <span
               className="track-title track-title-hit"
-              role="button"
-              tabIndex={0}
+              role={isPhoneApp ? undefined : 'button'}
+              tabIndex={isPhoneApp ? undefined : 0}
               title={`Open the song card for ${song.title}`}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
+                if (!isPhoneApp && (event.key === 'Enter' || event.key === ' ')) {
                   event.preventDefault()
                   event.stopPropagation()
                   setCardOpen(true)

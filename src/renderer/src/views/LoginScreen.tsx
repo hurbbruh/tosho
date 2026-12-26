@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FocusEvent, FormEvent } from 'react'
 import type { Session } from '../../../shared/types'
 import logoUrl from '../assets/logo.svg'
 import { AsciiWitchHat } from '../components/AsciiWitchHat'
@@ -32,6 +32,14 @@ export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
       alive = false
     }
   }, [])
+
+  function keepFieldVisible(event: FocusEvent<HTMLInputElement>): void {
+    if (!isPhoneApp) return
+    const field = event.currentTarget
+    window.setTimeout(() => {
+      field.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }, 320)
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -93,6 +101,7 @@ export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
               autoComplete="url"
               placeholder="http://localhost:4533"
               value={serverUrl}
+              onFocus={keepFieldVisible}
               onChange={(event) => setServerUrl(event.target.value)}
               disabled={busy}
               spellCheck={false}
@@ -109,6 +118,7 @@ export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
               autoComplete="username"
               placeholder="Your Navidrome username"
               value={username}
+              onFocus={keepFieldVisible}
               onChange={(event) => setUsername(event.target.value)}
               disabled={busy}
               autoCapitalize="none"
@@ -127,6 +137,7 @@ export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
               autoComplete="current-password"
               placeholder="Your Navidrome password"
               value={password}
+              onFocus={keepFieldVisible}
               onChange={(event) => setPassword(event.target.value)}
               disabled={busy}
               required

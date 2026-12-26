@@ -47,6 +47,7 @@ import { HomeView } from './views/HomeView'
 import { LegalView } from './views/LegalView'
 import { LoginScreen } from './views/LoginScreen'
 import { PlaylistDetailView } from './views/PlaylistDetailView'
+import { PlaylistsView } from './views/PlaylistsView'
 import { CreatorDetailView } from './views/CreatorDetailView'
 import { PodcastDetailView } from './views/PodcastDetailView'
 import { PodcastsView } from './views/PodcastsView'
@@ -74,6 +75,7 @@ type View =
   | { kind: 'genre'; name: string }
   | { kind: 'folder'; id: string }
   | { kind: 'playlist'; id: string; local: boolean }
+  | { kind: 'playlists' }
   | { kind: 'smart-editor'; id: string | null }
   | { kind: 'settings' }
   | { kind: 'legal' }
@@ -152,10 +154,13 @@ const LIBRARY_NAV: Array<{ id: NavId; label: string; icon: IconName; view: View 
   { id: 'podcasts', label: 'Podcasts', icon: 'podcast', view: { kind: 'podcasts' } }
 ]
 
-const PHONE_TABS = LIBRARY_NAV.filter(
-  (item) => item.id === 'home' || item.id === 'search' || item.id === 'albums' || item.id === 'artists'
-)
-const PHONE_MORE_NAV = LIBRARY_NAV.filter((item) => !PHONE_TABS.includes(item))
+const PHONE_TABS: Array<{ id: NavId; label: string; icon: IconName; view: View }> = [
+  ...LIBRARY_NAV.filter(
+    (item) => item.id === 'home' || item.id === 'search' || item.id === 'albums' || item.id === 'artists'
+  ),
+  { id: 'playlists', label: 'Playlists', icon: 'playlist', view: { kind: 'playlists' } }
+]
+const PHONE_MORE_NAV = LIBRARY_NAV.filter((item) => !PHONE_TABS.some((tab) => tab.id === item.id))
 
 function applyThemeToDocument(preset: string, custom: AppSettings['customTheme']): void {
   const root = document.documentElement
@@ -871,6 +876,67 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
     void refreshPodcasts()
   }, [refreshPodcasts])
 
+  const [refreshTick, setRefreshTick] = useState(0)
+  const [pull, setPull] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
+  const pullRef = useRef<{ startY: number; startX: number; active: boolean } | null>(null)
+  const pullDistRef = useRef(0)
+  const refreshTimerRef = useRef(0)
+
+  useEffect(() => {
+    return () => window.clearTimeout(refreshTimerRef.current)
+  }, [])
+
+  function refreshCurrentView(): void {
+    window.clearTimeout(refreshTimerRef.current)
+    setRefreshing(true)
+    setPull(44)
+    setRefreshTick((value) => value + 1)
+    void refreshLocalPlaylists()
+    void refreshServerPlaylists()
+    void refreshServerCovers()
+    void refreshPodcasts()
+    setGenreVersion((value) => value + 1)
+    window.dispatchEvent(new Event('tosho:installed-changed'))
+    refreshTimerRef.current = window.setTimeout(() => {
+      setRefreshing(false)
+      setPull(0)
+    }, 650)
+  }
+
+  function onContentTouchStart(event: React.TouchEvent<HTMLElement>): void {
+    if (!isPhoneApp || refreshing) return
+    const touch = event.touches[0]
+    if (!touch) return
+    const atTop = (contentRef.current?.scrollTop ?? 0) <= 0
+    pullRef.current = { startY: touch.clientY, startX: touch.clientX, active: atTop }
+    pullDistRef.current = 0
+  }
+
+  function onContentTouchMove(event: React.TouchEvent<HTMLElement>): void {
+    const pullState = pullRef.current
+    const touch = event.touches[0]
+    if (!pullState || !touch || !pullState.active || refreshing) return
+    const dy = touch.clientY - pullState.startY
+    const dx = Math.abs(touch.clientX - pullState.startX)
+    if (dy <= 0 || dx > dy) return
+    const dist = Math.min(96, dy * 0.55)
+    pullDistRef.current = dist
+    setPull(dist)
+  }
+
+  function onContentTouchEnd(): void {
+    const pullState = pullRef.current
+    pullRef.current = null
+    if (!pullState || !pullState.active) return
+    if (pullDistRef.current >= 64 && !refreshing) {
+      refreshCurrentView()
+    } else {
+      setPull(0)
+    }
+    pullDistRef.current = 0
+  }
+
   const currentPodcastSong = player.currentSong
   useEffect(() => {
     const podcastId = currentPodcastSong?.podcastId
@@ -1490,6 +1556,14 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
             genreVersion={genreVersion}
           />
         )
+      case 'playlists':
+        return (
+          <PlaylistsView
+            playlists={sidebarPlaylists}
+            onOpen={openPlaylist}
+            onNew={startNewEmptyPlaylist}
+          />
+        )
       case 'smart-editor':
         return (
           <SmartPlaylistEditorView
@@ -1669,8 +1743,24 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
           </div>
         </aside>
 
-        <main className="content" id="main-content" tabIndex={-1} ref={contentRef}>
-          {renderView()}
+        <main
+          className="content"
+          id="main-content"
+          tabIndex={-1}
+          ref={contentRef}
+          onTouchStart={isPhoneApp ? onContentTouchStart : undefined}
+          onTouchMove={isPhoneApp ? onContentTouchMove : undefined}
+          onTouchEnd={isPhoneApp ? onContentTouchEnd : undefined}
+          onTouchCancel={isPhoneApp ? onContentTouchEnd : undefined}
+        >
+          <div className="pull-indicator" style={{ height: pull }} aria-hidden={!refreshing}>
+            <span>
+              {refreshing ? 'Refreshing…' : pull >= 64 ? 'Release to refresh' : 'Pull down to refresh'}
+            </span>
+          </div>
+          <div className="view-refresh" key={refreshTick}>
+            {renderView()}
+          </div>
         </main>
 
         {showQueue && (
@@ -1694,6 +1784,7 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
           crossOrigin={isPhoneApp ? undefined : 'anonymous'}
           {...player.events}
         />
+        {!(isPhoneApp && phoneMiniOpen) && (
         <PlayerBar
           player={player}
           settings={settings}
@@ -1713,6 +1804,7 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
           phone={isPhoneApp}
           onOpenNowPlaying={() => setNowPlayingOpen(true)}
         />
+        )}
 
         {isPhoneApp && nowPlayingOpen && player.currentSong && (
           <NowPlayingCard

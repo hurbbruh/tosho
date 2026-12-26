@@ -253,6 +253,44 @@ export function NowPlayingCard({ player, settings, onClose, onOpenQueue, onOpenA
     line.scrollIntoView({ block: 'center', behavior })
   }, [activeIndex, parsed.timed, lyricsInView, engaged, settings.reduceMotion, lyricsOpen])
 
+  const swipeRef = useRef<{ startY: number; startX: number; active: boolean } | null>(null)
+  const [swipeY, setSwipeY] = useState(0)
+  const [swiping, setSwiping] = useState(false)
+
+  function onCardTouchStart(event: React.TouchEvent<HTMLElement>): void {
+    const touch = event.touches[0]
+    if (!touch) return
+    const atTop = (scrollRef.current?.scrollTop ?? 0) <= 0
+    swipeRef.current = { startY: touch.clientY, startX: touch.clientX, active: atTop }
+  }
+
+  function onCardTouchMove(event: React.TouchEvent<HTMLElement>): void {
+    const swipe = swipeRef.current
+    const touch = event.touches[0]
+    if (!swipe || !touch || !swipe.active) return
+    const dy = touch.clientY - swipe.startY
+    const dx = Math.abs(touch.clientX - swipe.startX)
+    if (dy <= 0 || dx > dy) {
+      if (swipeY !== 0) {
+        setSwipeY(0)
+        setSwiping(false)
+      }
+      return
+    }
+    setSwiping(true)
+    setSwipeY(Math.min(360, dy * 0.9))
+  }
+
+  function onCardTouchEnd(): void {
+    const swipe = swipeRef.current
+    swipeRef.current = null
+    if (!swipe) return
+    const shouldClose = swiping && swipeY >= 96
+    setSwiping(false)
+    setSwipeY(0)
+    if (shouldClose) onClose()
+  }
+
   const [profile, setProfile] = useState<ArtistProfile | null>(null)
   const [profileLoading, setProfileLoading] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
@@ -306,10 +344,15 @@ export function NowPlayingCard({ player, settings, onClose, onOpenQueue, onOpenA
 
   return (
     <section
-      className="np-card"
+      className={`np-card${swiping ? ' is-swiping' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={`Now playing: ${song.title} by ${song.artist}`}
+      style={swipeY > 0 ? { transform: `translateY(${swipeY}px)` } : undefined}
+      onTouchStart={onCardTouchStart}
+      onTouchMove={onCardTouchMove}
+      onTouchEnd={onCardTouchEnd}
+      onTouchCancel={onCardTouchEnd}
     >
       <header className="np-head">
         <button
