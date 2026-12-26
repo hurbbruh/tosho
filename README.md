@@ -119,6 +119,15 @@ npm run ios:open    # iPhone app: open the Xcode project (Mac only)
 
 Build the Linux package on Linux. Build output goes to `release/` (Windows: `release/Tosho-<version>-win-x64.exe`). Run `npm run icons` once before the first `npm run dist:win`: the installer pictures and `build/empty-uninstaller.bin` are generated, not stored in git.
 
+## GitHub Actions
+
+`.github/workflows/windows.yml` builds the Windows installer on a GitHub `windows-latest` machine. It runs on a push to `master`, on a pull request, and by hand from the Actions tab.
+
+- On a branch or pull request, the workflow uploads the installer as a build artifact. Download `Tosho-windows-installer` from the workflow run.
+- On a `v*` tag (for example `v1.0.1`), the workflow also makes a GitHub Release and attaches `Tosho-<version>-win-x64.exe` to it.
+
+The workflow needs no secrets. Linux is not built on GitHub: build the AppImage on Linux from the source code with `npm run dist:linux`.
+
 The Windows installer is made with NSIS and uses its own window, drawn by `build/installer.nsi` with pictures from `build/installer/`. It uses the same plum, amber and cream colours as the app, with the tosho placeholder logo and a dark title bar. It installs for the current user only into `%LOCALAPPDATA%\Programs\Tosho`. You can type another folder (spaces are fine) or pick one with **Browse**, which opens the Windows folder picker. Any old copy is removed first. The first screen has a **Photosensitivity warning** link that opens the full flash warning, and a switch row for the desktop shortcut (on by default; click anywhere on the row). Turning it off also removes an old desktop shortcut. Then the window shows the copy progress and a **Done** screen with an **Open tosho now** switch row (on by default), **Open folder** and **Finish**. A Start menu shortcut named `tosho` is always made. The installer writes the uninstaller in one pass and adds an entry in Windows **Apps**. The window stays open while a silent copy of the executable does the work. For silent use it accepts `/S`, `/currentuser`, `--no-desktop-shortcut` and `--delete-app-data`. The uninstaller has its own window with **Remove tosho** / **Cancel** and a switch **Also delete my settings and downloads** (off by default). It stops a running tosho before it removes the files. The app data folder (installed music) can be changed in Settings › Imports; by default it is `Music/Tosho`. The installer includes `LICENSE.txt` from `LICENSE`. The installer script and `build/nsis/uninstaller.nsh` (based on the electron-builder template) are hand-written source files. `build/installer/*.bmp` and `build/empty-uninstaller.bin` come from `npm run icons`.
 
 ## How it connects to Navidrome
