@@ -445,11 +445,13 @@ export function PlaylistDetailView({
   }
 
   function handleBack(): void {
-    const scroller = pageRef.current?.closest('.content') as HTMLElement | null
-    if (scroller && scroller.scrollTop > 8) {
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      scroller.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
-      return
+    if (!isPhoneApp) {
+      const scroller = pageRef.current?.closest('.content') as HTMLElement | null
+      if (scroller && scroller.scrollTop > 8) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        scroller.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+        return
+      }
     }
     onBack()
   }
@@ -505,7 +507,7 @@ export function PlaylistDetailView({
       <div className={`detail-topbar${topbarHidden ? ' is-hidden' : ''}`}>
         <button type="button" className="back-btn" onClick={handleBack}>
           <Icon name="back" size={17} />
-          <span>{scrolledDown ? 'Back to top' : 'Back'}</span>
+          <span>{scrolledDown && !isPhoneApp ? 'Back to top' : 'Back'}</span>
         </button>
         {!loading && !error && (
           <button

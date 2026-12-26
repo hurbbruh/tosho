@@ -41,6 +41,7 @@ The player keeps the listening place in the app's local storage (`tosho.playback
 - **Miniplayer**: the desktop mini window cannot exist on iOS (single window). On iPhone the player uses background audio (`UIBackgroundModes: audio`): when the app goes to the background while a song plays, the audio continues and the lock screen / Control Center show controls through the Media Session API (see `App.tsx`). When the user comes back, `PhoneMiniPlayer` opens as a small card with cover, title, play/pause, next and previous. The miniplayer button in the player bar opens the same card.
 - **External links**: `openExternal` opens the Capacitor Browser plugin (`@capacitor/browser`) in an in-app Safari view.
 - **Folders and backup**: the music folder, backup folder and "Open music folder" buttons are hidden on iPhone (`SettingsView.tsx` checks the `is-ios` class that the bridge sets on `<html>`). Downloads stay in IndexedDB and backup stays in app storage; the dialog text says so.
+- **Back navigation and page layout**: every child page has a Back button, and a swipe right from the left edge goes back one page. The More sheet closes with the same swipe. All phone pages follow the rules in `docs/PHONE_LAYOUT.md`.
 - **Not a floating picture-in-picture window**: a YouTube-style floating video over other apps needs native PiP code. The iPhone miniplayer here is the in-app card plus lock screen controls.
 
 ## Other limits

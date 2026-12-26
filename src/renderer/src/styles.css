@@ -945,6 +945,10 @@ img {
   margin-bottom: 0;
 }
 
+.phone-back-bar {
+  display: none;
+}
+
 .detail-delete-btn {
   height: 36px;
   padding: 0 14px;
@@ -10652,11 +10656,6 @@ html[data-themed="true"] .player-artist .player-link {
     height: 24px;
   }
 
-  html.is-ios .playlists-page .page-head {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
   html.is-ios .playlist-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px 12px;
@@ -10880,10 +10879,11 @@ html[data-themed="true"] .player-artist .player-link {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
   }
 
   html.is-ios .home-hero h1 {
+    margin: 4px 0 6px;
     font-size: 30px;
   }
 
@@ -10936,8 +10936,9 @@ html[data-themed="true"] .player-artist .player-link {
 
 
   html.is-ios .detail-topbar {
-    margin: -14px -8px 10px;
-    padding: 6px 8px 8px;
+    margin: -14px -16px 6px;
+    padding: 2px 16px;
+    min-height: 48px;
   }
 
   html.is-ios .album-hero,
@@ -11035,7 +11036,7 @@ html[data-themed="true"] .player-artist .player-link {
     z-index: 40;
     top: 0;
     right: 0;
-    bottom: calc(var(--sab) + var(--phone-tabbar-h, 58px) + var(--phone-bar-h, 118px));
+    bottom: calc(var(--sab) + var(--phone-tabbar-h, 58px) + var(--phone-bar-h, 121px));
     width: 100vw;
     max-width: none;
     padding:
@@ -11049,11 +11050,11 @@ html[data-themed="true"] .player-artist .player-link {
 
 
   html.is-ios .modal-backdrop {
-    padding: 12px;
+    padding: calc(var(--sat) + 12px) 12px calc(var(--sab) + 12px);
   }
 
   html.is-ios .modal {
-    max-height: 88vh;
+    max-height: calc(100dvh - var(--sat) - var(--sab) - 24px);
     padding: 20px 16px;
     border-radius: 18px;
   }
@@ -11092,13 +11093,13 @@ html[data-themed="true"] .player-artist .player-link {
   html.is-ios .gem-toast {
     top: auto;
     right: 12px;
-    bottom: calc(var(--sab) + var(--phone-tabbar-h, 58px) + var(--phone-bar-h, 118px) + 6px);
+    bottom: calc(var(--sab) + var(--phone-tabbar-h, 58px) + var(--phone-bar-h, 121px) + 6px);
     left: 12px;
     width: auto;
   }
 
   html.is-ios .download-toast {
-    bottom: calc(var(--sab) + var(--phone-tabbar-h, 58px) + var(--phone-bar-h, 118px) + 6px);
+    bottom: calc(var(--sab) + var(--phone-tabbar-h, 58px) + var(--phone-bar-h, 121px) + 6px);
     width: min(380px, calc(100vw - 24px));
   }
 
@@ -11106,6 +11107,85 @@ html[data-themed="true"] .player-artist .player-link {
   html.is-ios .layout-top .phone-mini {
     top: auto;
     bottom: calc(var(--sab) + var(--phone-tabbar-h, 58px) + 8px);
+  }
+
+  html.is-ios .content {
+    position: relative;
+  }
+
+  html.is-ios .pull-indicator {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  html.is-ios .back-btn {
+    min-height: 44px;
+    margin: 0 0 6px;
+    padding: 0 10px 0 0;
+    font-size: 15px;
+  }
+
+  html.is-ios .phone-back-bar {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    margin: -6px 0 6px;
+  }
+
+  html.is-ios .phone-back-bar .back-btn {
+    margin: 0;
+  }
+
+  html.is-ios .detail-topbar .back-btn {
+    margin: 0;
+  }
+
+  html.is-ios .podcast-hero-top .back-btn {
+    margin: 0 0 10px;
+  }
+
+  html.is-ios .track-move {
+    opacity: 1;
+  }
+
+  html.is-ios .track-move-btn {
+    width: 34px;
+    height: 40px;
+  }
+
+  html.is-ios .podcast-episode-play {
+    opacity: 1;
+  }
+
+  html.is-ios .rule-row select {
+    max-width: 100%;
+  }
+
+  html.is-ios .playlist-search {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  html.is-ios .range::-webkit-slider-thumb {
+    opacity: 1;
+  }
+
+  html.is-ios .range:disabled::-webkit-slider-thumb {
+    opacity: 0;
+  }
+
+  html.is-ios .podcast-hero-top {
+    position: static;
+    min-height: 0;
+    margin: 0 0 8px;
+    padding: 0;
+    background: transparent;
+    backdrop-filter: none;
   }
 }
 

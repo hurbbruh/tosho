@@ -879,8 +879,10 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
   const [refreshTick, setRefreshTick] = useState(0)
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
-  const pullRef = useRef<{ startY: number; startX: number; active: boolean } | null>(null)
+  const pullRef = useRef<{ startY: number; startX: number; active: boolean; blocked: boolean } | null>(null)
   const pullDistRef = useRef(0)
+  const swipeBackRef = useRef(false)
+  const moreSwipeRef = useRef<{ startX: number; startY: number } | null>(null)
   const refreshTimerRef = useRef(0)
 
   useEffect(() => {
@@ -905,20 +907,44 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
   }
 
   function onContentTouchStart(event: React.TouchEvent<HTMLElement>): void {
-    if (!isPhoneApp || refreshing) return
+    if (!isPhoneApp) return
     const touch = event.touches[0]
     if (!touch) return
+    swipeBackRef.current = false
+    const target = event.target as Element | null
+    const blocked = Boolean(target?.closest?.('input, textarea, select, [contenteditable="true"]'))
     const atTop = (contentRef.current?.scrollTop ?? 0) <= 0
-    pullRef.current = { startY: touch.clientY, startX: touch.clientX, active: atTop }
+    pullRef.current = {
+      startY: touch.clientY,
+      startX: touch.clientX,
+      active: atTop && !refreshing,
+      blocked
+    }
     pullDistRef.current = 0
   }
 
   function onContentTouchMove(event: React.TouchEvent<HTMLElement>): void {
     const pullState = pullRef.current
     const touch = event.touches[0]
-    if (!pullState || !touch || !pullState.active || refreshing) return
-    const dy = touch.clientY - pullState.startY
-    const dx = Math.abs(touch.clientX - pullState.startX)
+    if (!pullState || !touch || pullState.blocked) return
+    const dxRaw = touch.clientX - pullState.startX
+    const dyRaw = touch.clientY - pullState.startY
+    if (
+      !swipeBackRef.current &&
+      dxRaw > 64 &&
+      dxRaw > Math.abs(dyRaw) * 1.5 &&
+      pullState.startX <= 56 &&
+      history.length > 0
+    ) {
+      swipeBackRef.current = true
+      pullDistRef.current = 0
+      setPull(0)
+      goBack()
+      return
+    }
+    if (!pullState.active || refreshing || swipeBackRef.current) return
+    const dy = dyRaw
+    const dx = Math.abs(dxRaw)
     if (dy <= 0 || dx > dy) return
     const dist = Math.min(96, dy * 0.55)
     pullDistRef.current = dist
@@ -928,6 +954,7 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
   function onContentTouchEnd(): void {
     const pullState = pullRef.current
     pullRef.current = null
+    swipeBackRef.current = false
     if (!pullState || !pullState.active) return
     if (pullDistRef.current >= 64 && !refreshing) {
       refreshCurrentView()
@@ -935,6 +962,22 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
       setPull(0)
     }
     pullDistRef.current = 0
+  }
+
+  function onMoreTouchStart(event: React.TouchEvent<HTMLDivElement>): void {
+    const touch = event.touches[0]
+    if (!touch) return
+    moreSwipeRef.current = { startX: touch.clientX, startY: touch.clientY }
+  }
+
+  function onMoreTouchEnd(event: React.TouchEvent<HTMLDivElement>): void {
+    const start = moreSwipeRef.current
+    moreSwipeRef.current = null
+    const touch = event.changedTouches[0]
+    if (!start || !touch) return
+    const dx = touch.clientX - start.startX
+    const dy = touch.clientY - start.startY
+    if (dx > 64 && dx > Math.abs(dy) * 1.5 && start.startX <= 56) setPhoneMoreOpen(false)
   }
 
   const currentPodcastSong = player.currentSong
@@ -1305,6 +1348,17 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
   }, [view])
 
   const activeNav = activeNavFor(view)
+  const viewHasOwnBack =
+    view.kind === 'album' ||
+    view.kind === 'artist' ||
+    view.kind === 'genre' ||
+    view.kind === 'folder' ||
+    view.kind === 'playlist' ||
+    view.kind === 'podcast' ||
+    view.kind === 'creator' ||
+    view.kind === 'smart-editor' ||
+    view.kind === 'settings' ||
+    view.kind === 'legal'
 
   function navigate(next: View): void {
     setHistory((items) => [...items, view])
@@ -1341,11 +1395,8 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
 
   function phoneGo(next: View): void {
     setPhoneMoreOpen(false)
-    if (next.kind === 'smart-editor') {
-      navigate(next)
-    } else {
-      goTo(next)
-    }
+    if (next.kind === view.kind) return
+    navigate(next)
   }
 
   function playPodcastEpisode(podcast: Podcast, episode: PodcastEpisode): void {
@@ -1753,7 +1804,15 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
           onTouchEnd={isPhoneApp ? onContentTouchEnd : undefined}
           onTouchCancel={isPhoneApp ? onContentTouchEnd : undefined}
         >
-          <div className="pull-indicator" style={{ height: pull }} aria-hidden={!refreshing}>
+          {isPhoneApp && history.length > 0 && !viewHasOwnBack && (
+            <div className="phone-back-bar">
+              <button type="button" className="back-btn" onClick={goBack}>
+                <Icon name="back" size={17} />
+                <span>Back</span>
+              </button>
+            </div>
+          )}
+          <div className="pull-indicator" style={{ height: pull }} aria-hidden={pull === 0}>
             <span>
               {refreshing ? 'Refreshing…' : pull >= 64 ? 'Release to refresh' : 'Pull down to refresh'}
             </span>
@@ -1856,7 +1915,17 @@ function Library({ session, settings, onSettingsChange, onLogout, onDeleteLocalD
         )}
 
         {isPhoneApp && phoneMoreOpen && (
-          <div className="phone-more" role="dialog" aria-modal="true" aria-label="More pages">
+          <div
+            className="phone-more"
+            role="dialog"
+            aria-modal="true"
+            aria-label="More pages"
+            onTouchStart={onMoreTouchStart}
+            onTouchEnd={onMoreTouchEnd}
+            onTouchCancel={() => {
+              moreSwipeRef.current = null
+            }}
+          >
             <div className="phone-more-head">
               <h2>Browse</h2>
               <button
