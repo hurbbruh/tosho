@@ -183,6 +183,7 @@ export function usePlayer(settings: AppSettings, sessionKey = ''): PlayerState {
   const [queue, setQueueState] = useState<Song[]>(restored ? restored.queue : [])
   const [index, setIndexState] = useState(restored ? restored.index : 0)
   const [playRequest, setPlayRequest] = useState(0)
+  const playRequestRef = useRef(0)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isBuffering, setIsBuffering] = useState(false)
   const [currentTime, setCurrentTime] = useState(restored ? restored.position : 0)
@@ -248,6 +249,26 @@ export function usePlayer(settings: AppSettings, sessionKey = ''): PlayerState {
   const setIndex = useCallback((next: number) => {
     indexRef.current = next
     setIndexState(next)
+  }, [])
+
+  const nextPlayRequest = useCallback(() => {
+    playRequestRef.current += 1
+    setPlayRequest(playRequestRef.current)
+    return playRequestRef.current
+  }, [])
+
+  const startAudioInGesture = useCallback((song: Song | undefined, request: number) => {
+    if (!document.documentElement.classList.contains('is-ios')) return
+    const audio = audioRef.current
+    if (!audio || !song) return
+    const source = song.streamUrl ?? streamUrl(song.id)
+    if (!source) return
+    audio.dataset.songId = song.id
+    audio.dataset.playRequest = String(request)
+    audio.src = source
+    audio.load()
+    const playback = audio.play()
+    if (playback) void playback.catch(() => undefined)
   }, [])
 
   const savePlayback = useCallback(() => {
@@ -621,9 +642,10 @@ export function usePlayer(settings: AppSettings, sessionKey = ''): PlayerState {
       setDuration(0)
       setError(null)
       setIsBuffering(true)
-      setPlayRequest((value) => value + 1)
+      const request = nextPlayRequest()
+      startAudioInGesture(queueRef.current[nextIndex], request)
     },
-    [setIndex]
+    [setIndex, nextPlayRequest, startAudioInGesture]
   )
 
   const playAutoDj = useCallback(async (): Promise<boolean> => {
@@ -715,12 +737,12 @@ export function usePlayer(settings: AppSettings, sessionKey = ''): PlayerState {
             }
           : null
       )
-      setPlayRequest((value) => value + 1)
+      nextPlayRequest()
       return true
     } catch {
       return false
     }
-  }, [setIndex, setQueue])
+  }, [setIndex, setQueue, nextPlayRequest])
 
   const startCatPick = useCallback(async (): Promise<void> => {
     catPickActiveRef.current = true
@@ -952,9 +974,10 @@ export function usePlayer(settings: AppSettings, sessionKey = ''): PlayerState {
       setDuration(0)
       setError(null)
       setIsBuffering(true)
-      setPlayRequest((value) => value + 1)
+      const request = nextPlayRequest()
+      startAudioInGesture(chosen, request)
     },
-    [recordSkip, setIndex, setQueue]
+    [recordSkip, setIndex, setQueue, nextPlayRequest, startAudioInGesture]
   )
 
   const startRadio = useCallback(
@@ -981,9 +1004,10 @@ export function usePlayer(settings: AppSettings, sessionKey = ''): PlayerState {
       setDuration(0)
       setError(null)
       setIsBuffering(true)
-      setPlayRequest((value) => value + 1)
+      const request = nextPlayRequest()
+      startAudioInGesture(song, request)
     },
-    [setIndex, setQueue]
+    [setIndex, setQueue, nextPlayRequest, startAudioInGesture]
   )
 
   const startPodcastEpisode = useCallback(
@@ -1015,9 +1039,10 @@ export function usePlayer(settings: AppSettings, sessionKey = ''): PlayerState {
       setDuration(0)
       setError(null)
       setIsBuffering(true)
-      setPlayRequest((value) => value + 1)
+      const request = nextPlayRequest()
+      startAudioInGesture(song, request)
     },
-    [setIndex, setQueue]
+    [setIndex, setQueue, nextPlayRequest, startAudioInGesture]
   )
 
   const toggle = useCallback(() => {
@@ -1028,7 +1053,11 @@ export function usePlayer(settings: AppSettings, sessionKey = ''): PlayerState {
       if (ctxRef.current && ctxRef.current.state === 'suspended') {
         void ctxRef.current.resume().catch(() => undefined)
       }
-      setPlayRequest((value) => value + 1)
+      if (document.documentElement.classList.contains('is-ios') && audio.getAttribute('src')) {
+        const playback = audio.play()
+        if (playback) void playback.catch(() => undefined)
+      }
+      nextPlayRequest()
     } else {
       audio.pause()
     }

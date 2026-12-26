@@ -13,10 +13,14 @@
   --danger: #ff9b9b;
   --font-display: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", Georgia, serif;
   --font-ui: "Segoe UI", Inter, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --sat: max(var(--sat), var(--safe-top, 0px));
-  --sab: max(var(--sab), var(--safe-bottom, 0px));
-  --sal: max(var(--sal), var(--safe-left, 0px));
-  --sar: max(var(--sar), var(--safe-right, 0px));
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --sat: var(--safe-top, 0px);
+  --sab: var(--safe-bottom, 0px);
+  --sal: var(--safe-left, 0px);
+  --sar: var(--safe-right, 0px);
 }
 
 * {

@@ -351,6 +351,7 @@ export function PlaylistDetailView({
     }
   }
 
+  const isPhoneApp = document.documentElement.classList.contains('is-ios')
   const canReorderSongs = local ? !smart : true
   const orderEditable = canReorderSongs && sort.key === 'default' && !query.trim() && songs.length > 1
   const reorderable = orderEditable && !reordering
@@ -765,7 +766,7 @@ export function PlaylistDetailView({
                     <div
                       key={filteredKeys[index] ?? song.id}
                       className={`track-drag-row${reorderable ? ' is-draggable' : ''}${isDragging ? ' is-dragging' : ''}${dropClass}`}
-                      draggable={reorderable}
+                      draggable={reorderable && !isPhoneApp}
                       onDragStart={(event) => handleSongDragStart(event, index)}
                       onDragOver={(event) => handleSongDragOver(event, index)}
                       onDrop={(event) => handleSongDrop(event, index)}
