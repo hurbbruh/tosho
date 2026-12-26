@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="tosho placeholder logo">
+  <!-- Plain placeholder logo. Final artwork is not ready yet. -->
+  <rect width="512" height="512" rx="112" fill="#0f0b16"/>
+  <circle cx="256" cy="256" r="172" fill="#1c1229" stroke="#ffb454" stroke-width="12"/>
+  <g fill="#f5eefb">
+    <rect x="250" y="140" width="22" height="212" rx="9"/>
+    <rect x="336" y="120" width="22" height="212" rx="9"/>
+    <rect x="250" y="120" width="108" height="30" rx="9"/>
+    <ellipse cx="216" cy="352" rx="54" ry="39"/>
+    <ellipse cx="302" cy="332" rx="54" ry="39"/>
+  </g>
+</svg>

@@ -1,0 +1,117 @@
+workflows:
+  ios-simulator:
+    name: Tosho iPhone build and smoke test
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 24
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+        APP_PATH: "build/ios/Build/Products/Debug-iphonesimulator/App.app"
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: "*"
+          include: true
+          source: true
+    cache:
+      cache_paths:
+        - ~/.npm
+    scripts:
+      - name: Install npm packages
+        script: npm ci
+      - name: Check TypeScript
+        script: npm run typecheck
+      - name: Make icons and launch screen
+        script: npm run icons
+      - name: Build the screens
+        script: npm run build
+      - name: Copy screens and plugins into the iOS project
+        script: npx cap sync ios
+      - name: Build the app for the iPhone Simulator
+        script: |
+          set -euo pipefail
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          mkdir -p out
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" out/Tosho-simulator.zip
+      - name: Smoke test on an iPhone simulator
+        script: bash scripts/ios-smoke-test.sh "$APP_PATH"
+    artifacts:
+      - out/Tosho-simulator.zip
+      - build/ios-smoke.png
+      - build/ios-smoke.log
+
+  ios-release:
+    name: Tosho TestFlight upload
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: tosho_app_store_connect
+    environment:
+      groups:
+        - ios_signing
+      node: 24
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+        BUNDLE_ID: "app.tosho.ios"
+        APP_STORE_APPLE_ID: "6852199049"
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "ios-v*"
+          include: true
+    cache:
+      cache_paths:
+        - ~/.npm
+    scripts:
+      - name: Install npm packages
+        script: npm ci
+      - name: Check TypeScript
+        script: npm run typecheck
+      - name: Make icons and launch screen
+        script: npm run icons
+      - name: Build the screens
+        script: npm run build
+      - name: Copy screens and plugins into the iOS project
+        script: npx cap sync ios
+      - name: Fetch the signing certificate and profile
+        script: |
+          set -euo pipefail
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain initialize
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Raise the build number
+        script: |
+          set -euo pipefail
+          LATEST="$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || true)"
+          LATEST="${LATEST:-0}"
+          BUILD_NUMBER=$((LATEST + 1))
+          echo "TestFlight build number: $BUILD_NUMBER"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = ${BUILD_NUMBER};/g" "$XCODE_PROJECT/project.pbxproj"
+          grep CURRENT_PROJECT_VERSION "$XCODE_PROJECT/project.pbxproj"
+      - name: Build the signed App Store package
+        script: |
+          set -euo pipefail
+          xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
