@@ -1,0 +1,13 @@
+tosho - Photosensitivity and flash warning
+
+The full screen visualizer in tosho shows moving patterns, bright colors, flashing lights and fast changes of light. Some Butterchurn presets flash more than others.
+
+A small number of people can get seizures or black out from flashing lights or patterns, even when they have never had a seizure before. Stop the visualizer and take a break if you feel dizzy, confused, sick or have any trouble seeing. Talk to a doctor if it continues.
+
+You can lower the risk:
+- Keep the room light on.
+- Sit away from the screen.
+- Take breaks.
+- Use Settings > Accessibility > Reduce motion, or pick a calmer visualizer style.
+
+By installing or using tosho you accept this warning. Read the full EULA in the app under Settings > Legal.
